@@ -1,5 +1,7 @@
 # Documentation index
 
+- [Installation and everyday usage](../README.md)
+- [Technical overview, requirements, endpoints and environment variables](TECHNICAL.md)
 - [CC0 dedication and third-party licensing scope](LICENSING.md)
 - [Full current plan](PLAN.md)
 - [Offline HTML guide](index.html)

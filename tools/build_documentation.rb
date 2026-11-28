@@ -10,7 +10,8 @@ pages = {
   'PLAN.md' => 'Full plan', 'INSTALLATION.md' => 'Installation', 'CONFIGURATION.md' => 'Configuration',
   'AUTHENTICATION.md' => 'Provider authentication',
   'RECOVERY.md' => 'Recovery', 'RECOVERY-WORKSHEET.md' => 'Recovery worksheet', 'STORAGE.md' => 'Storage catalog',
-  'SECURITY.md' => 'Security', 'IMPLEMENTATION.md' => 'Implementation', 'DEPLOYMENT.md' => 'Deployment',
+  'SECURITY.md' => 'Security', 'TECHNICAL.md' => 'Technical reference',
+  'IMPLEMENTATION.md' => 'Implementation', 'DEPLOYMENT.md' => 'Deployment',
   'VALIDATION.md' => 'Validation', 'REFERENCE.md' => 'References'
 }
 sections = pages.map do |filename, title|

@@ -10,7 +10,7 @@ h1,h2,h3{line-height:1.25;color:#263b51}table{border-collapse:collapse;width:100
 pre{padding:16px;background:#eef2f6;overflow:auto;border-radius:5px}code{overflow-wrap:anywhere}a{color:#1c608e}li{margin-bottom:7px}
 @media(max-width:800px){nav{position:relative;width:auto}nav a{display:inline-block;margin-right:18px}main{margin:0;padding:14px}section{padding:18px}}
 @media print{nav{display:none}main{margin:0;padding:0}section{border:0;break-before:page}a{color:inherit}}
-</style></head><body><nav><strong>Redmine Backup</strong><a href="#plan">Full plan</a><a href="#installation">Installation</a><a href="#configuration">Configuration</a><a href="#authentication">Provider authentication</a><a href="#recovery">Recovery</a><a href="#recovery-worksheet">Recovery worksheet</a><a href="#storage">Storage catalog</a><a href="#security">Security</a><a href="#implementation">Implementation</a><a href="#deployment">Deployment</a><a href="#validation">Validation</a><a href="#reference">References</a><hr><a href="https://github.com/KrishnaST/redmine-backup-plugin/tree/main/documentation">Source documentation</a></nav><main>
+</style></head><body><nav><strong>Redmine Backup</strong><a href="#plan">Full plan</a><a href="#installation">Installation</a><a href="#configuration">Configuration</a><a href="#authentication">Provider authentication</a><a href="#recovery">Recovery</a><a href="#recovery-worksheet">Recovery worksheet</a><a href="#storage">Storage catalog</a><a href="#security">Security</a><a href="#technical">Technical reference</a><a href="#implementation">Implementation</a><a href="#deployment">Deployment</a><a href="#validation">Validation</a><a href="#reference">References</a><hr><a href="https://github.com/KrishnaST/redmine-backup-plugin/tree/main/documentation">Source documentation</a></nav><main>
 <section id="plan" aria-label="Full plan"><span id="plan-top"></span>
 <h1 id="plan-label-Redmine+backup+plan"><a href="#plan-label-Redmine+backup+plan">Redmine backup plan</a></h1>
 
@@ -922,6 +922,149 @@ pg_restore --list &quot;$BACKUP_ROOT/database.dump&quot; &gt;/dev/null</pre>
 </li><li>
 <p>Recovery Mode is triggered by a different host identity, an explicit control/RECOVERY marker or <code>REDMINE_BACKUP_RECOVERY=1</code>. Identical VM clones may share identity, so restoration instructions require an explicit recovery flag. The plugin does not automatically restore a database or expose public backup download endpoints.</p>
 </li></ul>
+</section>
+<section id="technical" aria-label="Technical reference"><span id="technical-top"></span>
+<h1 id="technical-label-Technical+overview+and+operational+reference"><a href="#technical-label-Technical+overview+and+operational+reference">Technical overview and operational reference</a></h1>
+
+<p>Native Ruby plugin for full daily PostgreSQL and Redmine file backups, verified uploads and configurable retention. Version 0.6.0 adds administrator-controlled deletion of remote and local copies while protecting the latest successful uploads. Single TAR.GZ packages contain application files, attachments, database and recovery metadata directly, without a nested application archive. Linux, Windows and macOS platform operations are supported and Redmine supervises its worker. No separate backup service, OS scheduler, Redis or Sidekiq is required. A chosen-provider upload and full restore drill remain installation acceptance checks.</p>
+
+<h2 id="technical-label-Features"><a href="#technical-label-Features">Features</a></h2>
+<ul><li>
+<p>Admin UI under <strong>Administration → Backups</strong>; no manually maintained backup configuration file.</p>
+</li><li>
+<p>Optional administrator-only homepage summary: latest result, last verified local/remote backup, worker health and schedule state.</p>
+</li><li>
+<p>Full database and file backup every day, default 20:00 Asia/Kolkata. Online capture uses an exported read-only PostgreSQL snapshot and validates referenced attachments.</p>
+</li><li>
+<p>Configurable retention: local successful dates, default remote successful dates, and an optional override for each destination. Defaults are 3 local / 10 remote dates; valid range 1–3650. Pending copies and the last good copy are protected.</p>
+</li><li>
+<p>Primary destination with an optional secondary, disabled by default. <strong>Redundant</strong> requires both verified copies. <strong>Failover</strong> attempts secondary only after primary retries fail.</p>
+</li><li>
+<p>Google Drive, OneDrive Personal/Business, SharePoint document libraries, SFTP and S3-compatible adapters. Resumability is provider-specific; verification uses streamed SHA256 read-back. No plugin bandwidth throttle.</p>
+</li><li>
+<p>A single TAR.GZ (recommended), one folder per backup, or one named ZIP; verified completion markers and ownership-safe retention. TAR.GZ streams application files directly and verifies all file checksums before upload. No additional archive encryption. No 7z, Python, Java or rclone dependency.</p>
+</li><li>
+<p>Startup catch-up, durable queue, process lock, heartbeat, crash reconciliation, encrypted control state, coverage-change indication and audit history.</p>
+</li><li>
+<p>Missed schedules, interrupted transfers and manual recovery take a fresh full backup using current configuration. Retry backup appears only for a failed upload on the latest run; successful uploads have no retry control. Bounded retries within an active upload can still resume chunks.</p>
+</li><li>
+<p>Storage changes clear incompatible application/folder references. Historical copies retain their original references and checksums.</p>
+</li><li>
+<p>Clear backup, audit or notification history independently; backup files, retention metadata, pending work and alerts awaiting delivery are protected.</p>
+</li><li>
+<p>Delete one backup or all eligible older backups from remote storage and local disk, with confirmation and a durable worker job. The latest complete recovery point and last verified copy at each destination are protected. Provider holds, namespace checks, destination changes and deletion failures cannot silently remove the protected copy or discard pending local recovery data. Deletion results remain in history.</p>
+</li><li>
+<p>Existing Redmine mail delivery, selected existing users/groups, test notification and bounded mail retries.</p>
+</li><li>
+<p>S3 versioning/Object Lock capability checks and retention deferral. Equivalent protection is not assumed for other providers.</p>
+</li><li>
+<p>Offline recovery manifest, private bootstrap and recovery guide. Gateway applications/certificates/services are excluded.</p>
+</li></ul>
+
+<h2 id="technical-label-Installation+architecture"><a href="#technical-label-Installation+architecture">Installation architecture</a></h2>
+
+<p>For installation and everyday usage, see the <a href="https://github.com/KrishnaST/redmine-backup-plugin/blob/main/README_md.html">plugin README</a>. Detailed administration is covered in <a href="CONFIGURATION_md.html">configuration</a> and <a href="INSTALLATION_md.html">installation</a>.</p>
+
+<p>Redmine starts and monitors a dedicated Ruby child process with its own application/database connections, using the same account, environment and Rails key. The supervisor performs no database work in a preloaded web-server master. A private OS process lock elects one worker before Rails loads, including clustered/preloaded web servers. A failed child is restarted; shutdown closes its control pipe, interrupts active work and stops dump subprocesses. The durable queue recovers interrupted work with a fresh backup. Web requests perform no backup I/O.</p>
+
+<p>Manual deletion uses administrator-only, CSRF-protected <code>POST /admin/backups/delete</code> (<code>run_id</code> for one backup or explicit <code>scope=older</code> for a snapshot of eligible runs). It queues work rather than making storage requests in HTTP controllers. Interrupted deletion resumes its original object journal, while interrupted backup/upload recovery takes a fresh capture. No new environment variables, production gems or external services are required. See <a href="CONFIGURATION_md.html#manual-storage-deletion">manual deletion rules</a>.</p>
+
+<p>Startup is automatic for Puma and <code>rails server</code>; other Rack hosts activate management on the first request. The worker lives while Redmine lives. No web request is required for subsequent schedule evaluation. Existing OS services may host Redmine itself, but the plugin never invokes a service manager. Remove obsolete version 0.3.x backup-worker services after validating the managed heartbeat; see <a href="INSTALLATION_md.html">installation</a>.</p>
+
+<h2 id="technical-label-Requirements"><a href="#technical-label-Requirements">Requirements</a></h2>
+<ul><li>
+<p>Linux, Windows or macOS; Redmine 7.x, its supported Ruby/Rails versions, and PostgreSQL as Redmine’s primary database.</p>
+</li><li>
+<p>Compatible <code>pg_dump</code> / <code>pg_restore</code>; configure their bin directory when not on PATH. Windows uses <code>.exe</code> names automatically. Credentials go through the process environment, never password arguments.</p>
+</li><li>
+<p>Windows: NTFS-compatible private ACLs and the Windows-only <code>fiddle</code> Ruby binding. Identity, free space, process termination and ACLs use native Win32 APIs; chmod bits are not treated as ACL proof. Linux/macOS use POSIX permissions and their built-in <code>df -Pk</code> utility. No PowerShell backup script or additional daemon is needed.</p>
+</li><li>
+<p>Gems: <code>pg</code>, <code>rubyzip</code> 3.x, <code>aws-sdk-s3</code> 1.x and <code>net-sftp</code> 4.x. The first two are normally supplied by PostgreSQL-backed Redmine; Bundler must verify the actual installed lockfile. HTTPS/OAuth use Ruby Net::HTTP and OpenSSL.</p>
+</li><li>
+<p>Writable private persistent local storage, working outbound HTTPS/SSH and the existing Redmine email mechanism. Redmine manages its own worker; no separate worker service or OS scheduler is required.</p>
+</li><li>
+<p>Read access to required external configuration/state. The plugin cannot elevate OS permissions or back up unreadable service-account secrets.</p>
+</li></ul>
+
+<h2 id="technical-label-Administration+endpoints"><a href="#technical-label-Administration+endpoints">Administration endpoints</a></h2>
+
+<table role="table">
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/admin/backups</code></td>
+<td>Dashboard, settings, history and health</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/admin/backups/settings</code></td>
+<td>Validated settings save</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/admin/backups/actions</code></td>
+<td>Queue fresh backup, setup check or test notification; older retry requests also create a fresh backup</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/admin/backups/history/clear</code></td>
+<td>Clear the selected backup, audit or terminal notification history</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/admin/backups/connect/:slot</code></td>
+<td>Connect browser/device/application identity for a destination</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/admin/backups/oauth/device</code></td>
+<td>Resume the signed-in administrator’s pending device authorization</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/admin/backups/oauth/device/poll</code></td>
+<td>Check an administrator-bound Microsoft device authorization</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/admin/backups/oauth/callback</code></td>
+<td>State-checked provider callback</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/admin/backups/activate</code></td>
+<td>Activate a restored host; schedule remains paused</td>
+</tr>
+</tbody>
+</table>
+
+<p>All endpoints require a Redmine administrator; state-changing requests use Redmine/Rails CSRF protection. Paths follow Redmine’s configured relative URL root. OAuth requires a correctly configured HTTPS Redmine host.</p>
+
+<h2 id="technical-label-Environment+variables"><a href="#technical-label-Environment+variables">Environment variables</a></h2>
+
+<p><code>RAILS_ENV=production</code> selects the existing Redmine environment. <code>REDMINE_BACKUP_RECOVERY=1</code> forces Recovery Mode and must be removed explicitly before activation can take effect. No storage/database password environment variables are required by this plugin: provider secrets are entered on its admin page and stored encrypted outside the database. Existing Redmine authentication/IAM-role environments continue to work through the selected SDK.</p>
+
+<p><code>REDMINE_BACKUP_WORKER_CHILD=1</code> is an internal flag set only on the managed Ruby child to prevent recursive supervisor creation; do not set it on the web service. The supervisor sets <code>BUNDLE_GEMFILE</code> to the current Redmine Gemfile. Manager coordination files live under <code>REDMINE_ROOT/tmp/redmine-backup-manager</code>, separate from backup contents and excluded from capture.</p>
+
+<p>Azure managed identity uses platform-provided <code>IDENTITY_ENDPOINT</code> / <code>IDENTITY_HEADER</code> on Azure App Service or the fixed Azure VM IMDS endpoint; these must be available to web and worker services. Workload federation and On-Behalf-Of require private externally rotated assertion files; the plugin does not issue upstream identities. No new production gems are required for these methods.</p>
+
+<p>Existing <code>REDMINE_*_FILE</code> and <code>REDMINE_*_DIRECTORY</code> variables are inspected for external state coverage; their values are not logged. The private bootstrap contains resolved configuration and key material for disaster recovery and is not suitable for publication.</p>
+
+<h2 id="technical-label-Tests"><a href="#technical-label-Tests">Tests</a></h2>
+
+<pre>bundle exec ruby -Ilib test/run.rb
+ruby tools/check_sources.rb</pre>
+
+<p>The independent unit suite uses mocked transports/snapshot connections and temporary local data. Optional PostgreSQL integration uses only a dedicated disposable test database; see <a href="VALIDATION_md.html">validation instructions</a>. Tests do not send operational email or contact production cloud accounts.</p>
+
+<p>Original plugin code and documentation are dedicated to the public domain under <strong>CC0-1.0 (Creative Commons Zero 1.0 Universal)</strong>. See <a href="https://github.com/KrishnaST/redmine-backup-plugin/blob/main/LICENSE">LICENSE</a> and <a href="LICENSING_md.html">licensing scope</a>. Copied Redmine reference files, Redmine itself and third-party dependencies retain their original licenses.</p>
 </section>
 <section id="implementation" aria-label="Implementation"><span id="implementation-top"></span>
 <h1 id="implementation-label-Implementation+coverage"><a href="#implementation-label-Implementation+coverage">Implementation coverage</a></h1>
