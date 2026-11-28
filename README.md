@@ -20,6 +20,8 @@ Run installation commands as the Redmine account and review dependency changes b
 
 ## Configure
 
+The screenshots below show the configuration page with saved values and recipient names removed.
+
 ### 1. Choose your schedule and local storage
 
 - Choose a private **Local directory**, or keep the default.
@@ -28,17 +30,23 @@ Run installation commands as the Redmine account and review dependency changes b
 - Set the time, timezone and number of successful backup dates to retain. Leave scheduling disabled until your first backup succeeds.
 - Add external configuration folders under **Additional Redmine paths** if needed. Gateway files are excluded.
 
+![Schedule and local storage settings](documentation/images/schedule-local-storage.png)
+
 ### 2. Connect storage
 
 Choose **Google Drive**, **OneDrive**, **SharePoint**, **SFTP** or **S3-compatible storage**, then complete the fields shown for that provider.
 
 For cloud sign-in, select **Save settings and connect storage account**. Follow the [provider authentication guide](documentation/AUTHENTICATION.md) to create the required credentials and permissions.
 
+![Primary storage destination settings](documentation/images/primary-destination.png)
+
 A secondary destination is optional: **Redundant** uploads to both destinations; **Failover** uses the secondary if the primary fails.
 
 ### 3. Choose notification recipients
 
 Select existing Redmine users or groups for backup/upload alerts. Email uses your existing Redmine email configuration. Select **Save settings**.
+
+![Notification recipient settings](documentation/images/notifications.png)
 
 ## Use
 

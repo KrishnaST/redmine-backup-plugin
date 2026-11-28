@@ -35,3 +35,7 @@ Use the intended GitHub account for authentication and its verified/noreply addr
 Rewriting a branch removes its old commits from that branch's history. It does not guarantee immediate erasure of GitHub caches, forks, clones or historical workflow references. Secrets must not be committed in the first place; credentials exposed elsewhere require their own remediation.
 
 Public visibility permits reading/cloning/forking and proposing pull requests. Direct pushes still require authorized write access. Repository owners can additionally apply branch/ruleset protection.
+
+## README screenshots
+
+`tools/capture_readme_screenshots.cjs` captures three configuration sections through Playwright. Set `REDMINE_SCREENSHOT_URL`, `REDMINE_SCREENSHOT_USERNAME` and `REDMINE_SCREENSHOT_PASSWORD` only in the invoking process environment. Install or expose Playwright to Node before running `node tools/capture_readme_screenshots.cjs` from this repository. The helper clears field values and recipient options in the browser DOM without saving settings. Images are written to `documentation/images/`; review them for privacy before publication. No backup, notification or settings-save action is invoked.

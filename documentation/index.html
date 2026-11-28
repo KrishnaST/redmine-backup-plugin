@@ -1257,6 +1257,10 @@ ruby tools/check_sources.rb</pre>
 <p>Rewriting a branch removes its old commits from that branch’s history. It does not guarantee immediate erasure of GitHub caches, forks, clones or historical workflow references. Secrets must not be committed in the first place; credentials exposed elsewhere require their own remediation.</p>
 
 <p>Public visibility permits reading/cloning/forking and proposing pull requests. Direct pushes still require authorized write access. Repository owners can additionally apply branch/ruleset protection.</p>
+
+<h2 id="deployment-label-README+screenshots"><a href="#deployment-label-README+screenshots">README screenshots</a></h2>
+
+<p><code>tools/capture_readme_screenshots.cjs</code> captures three configuration sections through Playwright. Set <code>REDMINE_SCREENSHOT_URL</code>, <code>REDMINE_SCREENSHOT_USERNAME</code> and <code>REDMINE_SCREENSHOT_PASSWORD</code> only in the invoking process environment. Install or expose Playwright to Node before running <code>node tools/capture_readme_screenshots.cjs</code> from this repository. The helper clears field values and recipient options in the browser DOM without saving settings. Images are written to <code>documentation/images/</code>; review them for privacy before publication. No backup, notification or settings-save action is invoked.</p>
 </section>
 <section id="validation" aria-label="Validation"><span id="validation-top"></span>
 <h1 id="validation-label-Validation"><a href="#validation-label-Validation">Validation</a></h1>
